@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CheckoutPageController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+Route::get('/', CheckoutPageController::class)->name('home');
