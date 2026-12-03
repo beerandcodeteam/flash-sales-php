@@ -19,6 +19,7 @@ test('reset with total', function () {
             'event_id' => 1,
             'total_tickets' => 100,
             'remaining_tickets' => 100,
+            'payment_latency_ms' => 0,
         ]);
 
     expect(Order::count())->toBe(0)
@@ -35,6 +36,7 @@ test('reset without body', function () {
             'event_id' => 1,
             'total_tickets' => 1000,
             'remaining_tickets' => 1000,
+            'payment_latency_ms' => 0,
         ]);
 
     $event = Event::findOrFail(1);
@@ -49,6 +51,7 @@ test('reset with null total uses default', function () {
             'event_id' => 1,
             'total_tickets' => 1000,
             'remaining_tickets' => 1000,
+            'payment_latency_ms' => 0,
         ]);
 });
 
@@ -97,4 +100,41 @@ test('stats after reset', function () {
         ->assertJsonPath('orders_count', 0)
         ->assertJsonPath('total_tickets', 1000)
         ->assertJsonPath('remaining_tickets', 1000);
+});
+
+test('reset sets the payment latency until the next reset', function () {
+    $this->postJson(route('admin.reset'), ['payment_latency_ms' => 120])
+        ->assertOk()
+        ->assertJsonPath('payment_latency_ms', 120);
+    expect(Event::findOrFail(1)->payment_latency_ms)->toBe(120);
+
+    $this->postJson(route('admin.reset'))
+        ->assertOk()
+        ->assertJsonPath('payment_latency_ms', 0);
+    expect(Event::findOrFail(1)->payment_latency_ms)->toBeNull();
+});
+
+test('reset rejects invalid payment latency', function (mixed $latency) {
+    $this->postJson(route('admin.reset'), ['payment_latency_ms' => $latency])
+        ->assertUnprocessable()
+        ->assertJsonPath('error', 'validation_failed')
+        ->assertJsonValidationErrors(['payment_latency_ms']);
+
+    expect(Event::findOrFail(1)->payment_latency_ms)->toBeNull();
+})->with([
+    'negative' => [-1],
+    'too high' => [10001],
+    'float' => [1.5],
+    'text' => ['abc'],
+]);
+
+test('checkout waits the payment latency set by reset', function () {
+    $this->postJson(route('admin.reset'), ['payment_latency_ms' => 150])->assertOk();
+
+    $startedAt = hrtime(true);
+    $this->postJson(route('checkout'), ['event_id' => 1, 'email' => 'ana@exemplo.com', 'quantity' => 2])
+        ->assertCreated();
+    $elapsedMilliseconds = (hrtime(true) - $startedAt) / 1_000_000;
+
+    expect($elapsedMilliseconds)->toBeGreaterThanOrEqual(150);
 });

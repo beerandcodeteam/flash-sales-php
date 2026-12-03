@@ -15,10 +15,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $price
  * @property int $total_tickets
  * @property int $remaining_tickets
+ * @property int|null $payment_latency_ms
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'price', 'total_tickets', 'remaining_tickets'])]
+#[Fillable(['name', 'price', 'total_tickets', 'remaining_tickets', 'payment_latency_ms'])]
 class Event extends Model
 {
     /** @use HasFactory<EventFactory> */
@@ -35,6 +36,15 @@ class Event extends Model
     }
 
     /**
+     * How long the simulated payment takes: the latency set by the benchmark reset,
+     * or the configured default when the reset did not set one.
+     */
+    public function paymentLatencyInMilliseconds(): int
+    {
+        return $this->payment_latency_ms ?? (int) config('flashsale.payment_latency_ms');
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -45,6 +55,7 @@ class Event extends Model
             'price' => 'integer',
             'total_tickets' => 'integer',
             'remaining_tickets' => 'integer',
+            'payment_latency_ms' => 'integer',
         ];
     }
 }

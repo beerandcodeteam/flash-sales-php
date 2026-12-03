@@ -47,5 +47,5 @@ test('event numeric attributes are cast to integers', function () {
 });
 
 test('event fillable attributes', function () {
-    expect((new Event)->getFillable())->toBe(['name', 'price', 'total_tickets', 'remaining_tickets']);
+    expect((new Event)->getFillable())->toBe(['name', 'price', 'total_tickets', 'remaining_tickets', 'payment_latency_ms']);
 });

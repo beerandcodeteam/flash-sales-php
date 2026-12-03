@@ -14,12 +14,13 @@ class ResetController extends Controller
      */
     public function __invoke(ResetEventRequest $request, ResetEvent $resetEvent): JsonResponse
     {
-        $event = $resetEvent->handle($request->totalTickets());
+        $event = $resetEvent->handle($request->totalTickets(), $request->paymentLatencyMs());
 
         return response()->json([
             'event_id' => $event->id,
             'total_tickets' => $event->total_tickets,
             'remaining_tickets' => $event->remaining_tickets,
+            'payment_latency_ms' => $event->paymentLatencyInMilliseconds(),
         ]);
     }
 }

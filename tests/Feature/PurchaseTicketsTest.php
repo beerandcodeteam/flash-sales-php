@@ -26,7 +26,7 @@ test('charges the order total', function () {
     $event = Event::factory()->withStock(100)->create();
 
     $this->mock(PaymentSimulator::class)
-        ->shouldReceive('charge')->once()->with(45000);
+        ->shouldReceive('charge')->once()->with(45000, 0);
 
     app(PurchaseTickets::class)->handle($event->id, 'ana@exemplo.com', 3);
 });

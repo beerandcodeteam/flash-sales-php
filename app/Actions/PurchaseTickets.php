@@ -47,7 +47,7 @@ class PurchaseTickets
 
                 $totalPrice = $quantity * $event->price;
 
-                $this->paymentSimulator->charge($totalPrice);
+                $this->paymentSimulator->charge($totalPrice, $event->paymentLatencyInMilliseconds());
 
                 $event->decrement('remaining_tickets', $quantity);
 

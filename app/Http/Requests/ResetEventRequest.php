@@ -24,6 +24,7 @@ class ResetEventRequest extends FormRequest
     {
         return [
             'total_tickets' => ['bail', 'nullable', 'integer:strict', 'min:1'],
+            'payment_latency_ms' => ['bail', 'nullable', 'integer:strict', 'min:0', 'max:10000'],
         ];
     }
 
@@ -35,5 +36,15 @@ class ResetEventRequest extends FormRequest
         $totalTickets = $this->validated('total_tickets');
 
         return is_int($totalTickets) ? $totalTickets : (int) config('flashsale.event.total_tickets');
+    }
+
+    /**
+     * Get the requested payment latency, or null to use the configured default.
+     */
+    public function paymentLatencyMs(): ?int
+    {
+        $latency = $this->validated('payment_latency_ms');
+
+        return is_int($latency) ? $latency : null;
     }
 }
