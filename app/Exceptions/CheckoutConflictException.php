@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Exceptions;
+
+use Exception;
+use Illuminate\Contracts\Debug\ShouldntReport;
+use Illuminate\Http\JsonResponse;
+
+class CheckoutConflictException extends Exception implements ShouldntReport
+{
+    /**
+     * Render the exception as a 409 JSON response.
+     */
+    public function render(): JsonResponse
+    {
+        return response()->json([
+            'error' => 'conflict',
+            'message' => 'Alta concorrência no momento. Tente novamente.',
+        ], 409);
+    }
+}

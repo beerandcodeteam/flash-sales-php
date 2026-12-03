@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +48,15 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Build a MySQL QueryException carrying the given driver error code in errorInfo[1].
+ */
+function lockConflictQueryException(int $mysqlErrorCode, string $driverMessage): QueryException
+{
+    $pdoException = new PDOException("SQLSTATE[HY000]: General error: {$mysqlErrorCode} {$driverMessage}");
+    $pdoException->errorInfo = ['HY000', $mysqlErrorCode, $driverMessage];
+
+    return new QueryException('mysql', 'select * from `events` where `id` = ? for update', [1], $pdoException);
 }
