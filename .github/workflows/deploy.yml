@@ -43,12 +43,14 @@ jobs:
                   npm ci && npm run build
                   rm .env
 
+            # Written outside the workspace: tar fails when the archive grows inside the tree it reads.
             - name: Package release
               run: |
-                  tar -czf release.tar.gz \
+                  tar -czf "$RUNNER_TEMP/release.tar.gz" \
                       --exclude=./.git --exclude=./.github --exclude=./node_modules --exclude=./tests \
-                      --exclude=./storage --exclude=./.spec --exclude=./.phases --exclude=./release.tar.gz \
+                      --exclude=./storage --exclude=./.spec --exclude=./.phases \
                       .
+                  mv "$RUNNER_TEMP/release.tar.gz" release.tar.gz
 
             - name: Configure SSH
               env:
