@@ -1,0 +1,77 @@
+name: Deploy
+
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: deploy
+    cancel-in-progress: false
+
+env:
+    APP: flash-sales-php
+
+jobs:
+    deploy:
+        name: Build and deploy
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.5'
+                  tools: composer:v2
+                  coverage: none
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Install PHP dependencies
+              run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+
+            # Wayfinder runs artisan during the Vite build, so the app must boot here.
+            - name: Build assets
+              run: |
+                  cp .env.example .env
+                  npm ci && npm run build
+                  rm .env
+
+            - name: Package release
+              run: |
+                  tar -czf release.tar.gz \
+                      --exclude=./.git --exclude=./.github --exclude=./node_modules --exclude=./tests \
+                      --exclude=./storage --exclude=./.spec --exclude=./.phases --exclude=./release.tar.gz \
+                      .
+
+            - name: Configure SSH
+              env:
+                  DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+                  DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+              run: |
+                  install -m 700 -d ~/.ssh
+                  printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+                  chmod 600 ~/.ssh/deploy_key
+                  printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+            - name: Upload and activate
+              env:
+                  TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+                  RELEASE: ${{ github.sha }}
+              run: |
+                  scp -i ~/.ssh/deploy_key release.tar.gz "$TARGET:/tmp/$APP-$RELEASE.tar.gz"
+                  ssh -i ~/.ssh/deploy_key "$TARGET" bash -s -- "$APP" "$RELEASE" <<'EOF'
+                  set -euo pipefail
+                  app=$1 release=$2
+                  dir=/var/www/$app/releases/$release
+                  rm -rf "$dir" && mkdir -p "$dir"
+                  tar -xzf "/tmp/$app-$release.tar.gz" -C "$dir"
+                  rm "/tmp/$app-$release.tar.gz"
+                  bash "$dir/deploy/activate.sh" "$release"
+                  EOF
