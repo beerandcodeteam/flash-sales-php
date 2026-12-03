@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\EventStatsController;
+use App\Http\Controllers\Api\ResetController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,3 +21,5 @@ Route::get('/events/{event}', [EventController::class, 'show'])->name('events.sh
 Route::get('/events/{event}/stats', EventStatsController::class)->name('events.stats');
 
 Route::post('/checkout', CheckoutController::class)->name('checkout');
+
+Route::post('/admin/reset', ResetController::class)->name('admin.reset');
